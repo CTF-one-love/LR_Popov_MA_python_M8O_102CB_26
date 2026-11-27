@@ -40,3 +40,13 @@ def parse_json(line: str) -> object:
     except (ValueError, RecursionError) as exc:
         raise FormatError("$", "Некорректный или слишком вложенный JSON.") from exc
     return result
+
+
+def parse_line(line: str | bytes) -> object:
+    """Прочитать строку источника, изолируя ошибку кодировки одной записи."""
+    if isinstance(line, bytes):
+        try:
+            line = line.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise FormatError("$", "Строка не является корректным UTF-8.") from exc
+    return parse_json(line)
