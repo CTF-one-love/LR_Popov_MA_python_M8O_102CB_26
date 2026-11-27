@@ -1,0 +1,44 @@
+# Локальное окружение и результаты инструментов
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
+.artifacts/
+*.log
+*.xml
+
+# Локальные настройки и секреты
+.env*
+*.pem
+*.key
+*.p12
+*.pfx
+*.token
+secrets/
+private/
+credentials/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# В репозитории допускаются только искусственные учебные примеры.
+data/*
+!data/submissions.jsonl
+!data/invalid_submissions.jsonl
+!data/assignments.json
+
+# Временные копии этапов не входят в единую кодовую базу.
+/LR_1_stage_A/
+/LR_1_stage_B/

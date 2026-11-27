@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Импорт сдач",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "lab1",
+      "args": ["import", "data/submissions.jsonl"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}
