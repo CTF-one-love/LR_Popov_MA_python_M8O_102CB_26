@@ -198,3 +198,27 @@ PEP 257 и Google Style, аннотации — PEP 484, протокол — PE
 - [Локальный Quality Gate](docs/lab2/stage-a-test-results.md)
 
 Этап Б: пороги, метрики, нагрузочные измерения, профилирование и оптимизация.
+
+
+## ЛР-2. Часть Б — эксперимент качества и оптимизация (Python Core)
+
+Корпус и разбиение этапа А сохранены. Порог выбираю на tuning, итоговые метрики
+получаю на evaluation. Оптимизирую top-k: сначала ранжирование по score, затем
+полный evidence только для лучших кандидатов. JSONL-экспорт не меняется.
+
+```powershell
+python scripts/evaluate_similarity.py
+python scripts/benchmark_similarity.py --runs 3
+python scripts/verify_lab2_b.py
+```
+
+Отчёты первой лабораторной и этапа А не перезаписываются. Сохраняю результаты
+в docs/lab2, промежуточные JSON и профиль в .artifacts.
+
+- [Отчёт этапа Б](docs/lab2/stage-b-report.md)
+- [Эксперимент качества](docs/lab2/experiment-results.md)
+- [Производительность](docs/lab2/performance-results.md)
+- [Предварительная проверка](docs/lab2/stage-b-preliminary-verification.md)
+- [Итоговый Quality Gate](docs/lab2/stage-b-test-results.md)
+
+После локальных проверок и CI фиксирую коммит с суффиксом lab-2 и тег lab-2.

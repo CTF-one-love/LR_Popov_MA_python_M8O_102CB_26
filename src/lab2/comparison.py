@@ -3,6 +3,7 @@
 from collections import defaultdict
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from heapq import nsmallest
 from itertools import combinations
 
 from lab2.models import IndexedSubmission, MatchEvidence, Method, PairReport
@@ -104,14 +105,27 @@ class FeatureIndex:
         if k < 1:
             raise ValueError("k должно быть положительным.")
         left = self.get(submission_id)
-        candidates = []
-        for right in self._groups[left.assignment_id]:
-            if eligible(left, right):
-                report = compare(left, right, method)
-                if report.score is not None:
-                    candidates.append(report)
-        candidates.sort(key=lambda item: (-(item.score or 0.0), item.right_id))
-        return candidates[:k]
+
+        def ranked() -> Iterator[tuple[float, str]]:
+            for right in self._groups[left.assignment_id]:
+                if not eligible(left, right):
+                    continue
+                if left.template_version != right.template_version:
+                    raise ValueError(
+                        "Нельзя сравнивать разные версии конфигурации шаблона."
+                    )
+                a, b = left.features(method), right.features(method)
+                if a.error or b.error:
+                    continue
+                common = len(a.occurrences.keys() & b.occurrences.keys())
+                union = len(a.occurrences) + len(b.occurrences) - common
+                if union:
+                    yield (-common / union, right.submission_id)
+
+        # Evidence нужен только для кандидатов, попавших в итоговую выдачу.
+        return [
+            compare(left, self.get(sid), method) for _, sid in nsmallest(k, ranked())
+        ]
 
     def repeated_versions(self) -> tuple[VersionGroup, ...]:
         """Показать повторные версии отдельно от межстуденческого сравнения."""
