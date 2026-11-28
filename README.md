@@ -15,9 +15,10 @@
 | ЛР-1Б | Расширяемые анализаторы, источники и отчёты | `lab-1` |
 | ЛР-2А | Потоковая обработка, Token и AST, учебный корпус | `lab-2-stage-a` |
 | ЛР-2Б | Эксперимент качества, профилирование и оптимизация | `lab-2` |
+| ЛР-3А | Ограниченный исполнитель, очередь, отмена и тайм-аут | `lab-3-stage-a` |
 
 Теги обозначают контрольные точки этапов; наличие опубликованных тегов и
-результаты CI проверяются в GitHub. ЛР-3 и ЛР-4 будут развивать этот же проект.
+результаты CI проверяются в GitHub. ЛР-3Б и ЛР-4 будут развивать этот же проект.
 
 ## Структура репозитория
 
@@ -371,3 +372,33 @@ PEP 257 и Google Style, аннотации — PEP 484, протокол — PE
 - Сходство служит основанием для ручного разбора, а не автоматической санкции.
 
 Использование ИИ в подготовке решения описано в [AI_USAGE.md](AI_USAGE.md).
+
+## ЛР-3. Часть А — ограниченный исполнитель (Python Core)
+
+Добавляю очередь заданий и конкурентное выполнение. Синхронные анализаторы
+ЛР-1/2 переиспользуются через адаптеры. Фиксированное число worker-циклов,
+ограниченная очередь, кооперативная отмена и тайм-аут. Состояние хранится в
+памяти до этапа Б. Политика collect-errors: сбой job не отменяет остальные.
+
+```powershell
+python -m pip install -e ".[dev]"
+python -m lab3 batch data/submissions.jsonl --analyzer length
+python -m lab3 batch data/submissions.jsonl --analyzer slow --mode hang --timeout 0.1
+python -m lab3 batch data/lab2/corpus.jsonl --assignments data/lab2/assignments.json --analyzer ast --against lab2-sum-f1-base
+python -m pytest tests/test_lab3_executor.py -v
+python scripts/benchmark_lab3.py --runs 3
+python scripts/verify_lab3.py
+```
+
+При необходимости добавляю `--format json`. Тестовый hang намеренно
+возвращает timed_out и ненулевой код завершения. На защите демонстрирую
+отмену running в детерминированном тесте `test_running_cancel_waits_for_actual_stop`.
+Поток не прерывается принудительно: слот занят до выхода адаптера.
+
+- [Отчёт этапа А](docs/lab3/stage-a-report.md)
+- [Предварительная проверка](docs/lab3/stage-a-preliminary-verification.md)
+- [Измерения](docs/lab3/performance-results.md)
+- [Локальный Quality Gate](docs/lab3/stage-a-test-results.md)
+
+Контрольная точка: `lab-3-stage-a` после успешной локальной проверки и CI.
+Этап Б: SQLite, история, транзакции и идемпотентность.
