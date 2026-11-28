@@ -42,3 +42,12 @@ data/*
 # Временные копии этапов не входят в единую кодовую базу.
 /LR_1_stage_A/
 /LR_1_stage_B/
+
+# Только синтетический фиксированный корпус ЛР-2.
+!data/lab2/
+data/lab2/*
+!data/lab2/corpus.jsonl
+!data/lab2/provenance.jsonl
+!data/lab2/pairs.jsonl
+!data/lab2/split.json
+!data/lab2/assignments.json

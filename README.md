@@ -171,3 +171,30 @@ PEP 257 и Google Style, аннотации — PEP 484, протокол — PE
 
 Часть Б развивает тот же репозиторий. После локальной проверки и CI фиксирую
 итоговый коммит с суффиксом `lab-1` и тег `lab-1`.
+
+
+## ЛР-2. Часть А — сходство работ (Python Core)
+
+Продолжаю тот же проект. Пакет `lab2` использует контракты ЛР-1.
+Два метода: токеновые 3-граммы и нормализованные структурные признаки AST.
+Корпус искусственный, разбиение фиксировано по семействам. Score — не вердикт.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m lab2 check-corpus
+.\.venv\Scripts\python.exe -m lab2 top-k lab2-sum-f1-base --method token --k 3
+.\.venv\Scripts\python.exe -m lab2 top-k lab2-sum-f1-base --method ast --k 3
+.\.venv\Scripts\python.exe -m lab2 compare --method token --output .artifacts/lab2-token.jsonl
+.\.venv\Scripts\python.exe -m lab2 compare --method ast --output .artifacts/lab2-ast.jsonl
+.\.venv\Scripts\python.exe scripts/verify_lab2.py
+```
+
+`compare` не перезаписывает существующий файл: повторный запуск требует нового
+имени результата. `scripts/generate_lab2_corpus.py` воспроизводит исходный корпус,
+не запускайте его после ручной смены шаблона, если нужно сохранить конфигурацию.
+
+- [Отчёт этапа А](docs/lab2/stage-a-report.md)
+- [Предварительная проверка](docs/lab2/stage-a-preliminary-verification.md)
+- [Локальный Quality Gate](docs/lab2/stage-a-test-results.md)
+
+Этап Б: пороги, метрики, нагрузочные измерения, профилирование и оптимизация.

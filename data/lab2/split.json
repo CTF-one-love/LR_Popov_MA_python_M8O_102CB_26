@@ -1,0 +1,22 @@
+{
+  "tuning": [
+    "lab2-sum-f1",
+    "lab2-sum-f2",
+    "lab2-sum-f3",
+    "lab2-count-f1",
+    "lab2-count-f2",
+    "lab2-count-f3",
+    "lab2-sum-template-tuning-1",
+    "lab2-sum-template-tuning-2"
+  ],
+  "evaluation": [
+    "lab2-sum-f4",
+    "lab2-sum-f5",
+    "lab2-sum-f6",
+    "lab2-count-f4",
+    "lab2-count-f5",
+    "lab2-count-f6",
+    "lab2-sum-template-evaluation-1",
+    "lab2-sum-template-evaluation-2"
+  ]
+}

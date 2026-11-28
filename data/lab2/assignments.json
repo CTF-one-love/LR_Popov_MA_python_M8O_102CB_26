@@ -1,0 +1,16 @@
+[
+  {
+    "assignment_id": "lab2-sum",
+    "title": "Сумма элементов",
+    "allowed_template_lines": [
+      "print(\"ready\")"
+    ]
+  },
+  {
+    "assignment_id": "lab2-count",
+    "title": "Количество положительных",
+    "allowed_template_lines": [
+      "print(\"ready\")"
+    ]
+  }
+]
