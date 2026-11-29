@@ -9,7 +9,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 _ROOT = Path(__file__).resolve().parents[1]
-_REPORT = _ROOT / "docs/lab2/stage-a-test-results.md"
+_REPORT = _ROOT / ".artifacts/reports/lab2/stage-a-test-results.md"
 _ARTIFACTS = _ROOT / ".artifacts"
 
 
@@ -126,7 +126,7 @@ def main() -> int:
     passed_all = all(code == 0 for _, code in outcomes)
     report.extend(["", f"**Итог: {'PASS' if passed_all else 'FAIL'}**", ""])
     _REPORT.write_text("\n".join(report), encoding="utf-8")
-    print("Отчёт: docs/lab2/stage-a-test-results.md")
+    print("Отчёт: .artifacts/reports/lab2/stage-a-test-results.md")
     return 0 if passed_all else 1
 
 

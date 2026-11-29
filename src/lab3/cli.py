@@ -18,6 +18,7 @@ from lab3.adapters import (
 from lab3.errors import QueueFullError
 from lab3.executor import JobExecutor
 from lab3.models import JobStatus
+from lab3.persistent_cli import add_commands, run_command
 from lab3.service import load_batch
 
 
@@ -55,6 +56,7 @@ def _parser() -> argparse.ArgumentParser:
     batch.add_argument("--mode", choices=("delay", "error", "hang"), default="delay")
     batch.add_argument("--delay", type=_positive_float, default=0.02)
     batch.add_argument("--format", choices=("text", "json"), default="text")
+    add_commands(commands)
     return parser
 
 
@@ -62,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
     """Запустить пакет и вернуть ненулевой код при отказе или ошибке задания."""
     parser = _parser()
     args = parser.parse_args(argv)
+    if args.command != "batch":
+        return run_command(args)
     if args.analyzer in ("token", "ast") and not args.against:
         parser.error("Для token/ast требуется --against.")
     try:

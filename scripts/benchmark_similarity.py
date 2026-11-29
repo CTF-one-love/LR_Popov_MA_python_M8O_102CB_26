@@ -199,9 +199,9 @@ def main() -> int:
             "Не измеряется полный перебор всех пар или конкурентность.",
         ]
     )
-    (ROOT / "docs/lab2/performance-results.md").write_text(
-        "\n".join(lines) + "\n", encoding="utf-8"
-    )
+    report_path = artifacts / "reports/lab2/performance-results.md"
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines[:19]))
     return 0
 

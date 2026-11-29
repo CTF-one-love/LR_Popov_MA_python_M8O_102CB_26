@@ -5,7 +5,7 @@ from concurrent.futures import CancelledError, ThreadPoolExecutor
 from dataclasses import replace
 from datetime import UTC, datetime
 from math import isfinite
-from queue import Full, Queue
+from queue import Queue
 from threading import Condition, Lock
 from types import TracebackType
 from typing import Self
@@ -15,20 +15,34 @@ from lab3.adapters import PreparedAnalysis
 from lab3.cancellation import CancellationToken
 from lab3.errors import ExecutorClosedError, JobTimedOut, QueueFullError
 from lab3.models import AnalysisJob, JobResult, JobStatus, Report
-from lab3.repository import InMemoryJobRepository
+from lab3.repository import (
+    IdempotencyConflictError,
+    InMemoryJobRepository,
+    JobRepository,
+)
 
 
 class JobExecutor:
     """Фиксированные worker-циклы не создают скрытую очередь futures на каждый job."""
 
-    def __init__(self, concurrency_limit: int = 3, queue_limit: int = 20) -> None:
+    def __init__(
+        self,
+        concurrency_limit: int = 3,
+        queue_limit: int = 20,
+        *,
+        repository: JobRepository | None = None,
+    ) -> None:
         """Запустить ограниченное число рабочих потоков и очередь ожидания."""
         if concurrency_limit < 1 or queue_limit < 1:
             raise ValueError("Лимиты должны быть положительными.")
         self._queue: Queue[tuple[str, PreparedAnalysis] | None] = Queue(queue_limit)
         self._condition = Condition()
         self._close_lock = Lock()
-        self._repository = InMemoryJobRepository()
+        self._repository = (
+            repository if repository is not None else InMemoryJobRepository()
+        )
+        self._owned: set[str] = set()
+        self._storage_errors: dict[str, Exception] = {}
         self._tokens: dict[str, CancellationToken] = {}
         self._closed = False
         self._pool = ThreadPoolExecutor(
@@ -38,14 +52,48 @@ class JobExecutor:
             self._pool.submit(self._worker) for _ in range(concurrency_limit)
         ]
 
-    def submit(self, task: PreparedAnalysis, timeout_seconds: float = 5.0) -> str:
+    def submit(
+        self,
+        task: PreparedAnalysis,
+        timeout_seconds: float = 5.0,
+        *,
+        idempotency_key: str | None = None,
+    ) -> str:
         """Поставить принятую сдачу без ожидания свободного места в очереди."""
         if not isfinite(timeout_seconds) or timeout_seconds <= 0:
             raise ValueError("Тайм-аут должен быть положительным и конечным.")
         with self._condition:
             if self._closed:
                 raise ExecutorClosedError("Исполнитель закрыт.")
+            if idempotency_key is not None:
+                if not idempotency_key.strip():
+                    raise ValueError("Пустой idempotency_key.")
+                existing = self._repository.find_key(idempotency_key)
+                if existing is not None:
+                    job = existing.job
+                    if (job.submission_hash, job.analyzer_id, job.config_hash) != (
+                        task.record.submission_hash,
+                        task.analyzer_id,
+                        task.config_hash,
+                    ):
+                        raise IdempotencyConflictError(
+                            "Ключ использован для другой нагрузки."
+                        )
+                    return job.job_id
+            if self._queue.full():
+                raise QueueFullError("Очередь заданий заполнена.")
             key = uuid4().hex
+            attempt = 1
+            if idempotency_key is not None:
+                attempt += max(
+                    (
+                        r.job.attempt_no
+                        for r in self._repository.all()
+                        if r.job.submission_hash == task.record.submission_hash
+                        and r.job.analyzer_id == task.analyzer_id
+                    ),
+                    default=0,
+                )
             job = AnalysisJob(
                 key,
                 task.record.submission.submission_id,
@@ -53,16 +101,15 @@ class JobExecutor:
                 task.analyzer_id,
                 task.config_hash,
                 JobStatus.PENDING,
-                1,
+                attempt,
                 datetime.now(UTC),
                 timeout_seconds,
+                idempotency_key=idempotency_key,
             )
-            try:
-                self._queue.put_nowait((key, task))
-            except Full as exc:
-                # Сдача уже принята ЛР-1; отказ касается только запуска анализа.
-                raise QueueFullError("Очередь заданий заполнена.") from exc
+            # Сначала сохранить pending. Worker читает состояние под Condition.
             self._repository.add(JobResult(job))
+            self._owned.add(key)
+            self._queue.put_nowait((key, task))
             return key
 
     def get(self, job_id: str) -> JobResult:
@@ -79,20 +126,30 @@ class JobExecutor:
         """Ожидать терминальное состояние; тайм-аут ожидания не отменяет job."""
         with self._condition:
             if not self._condition.wait_for(
-                lambda: self._repository.get(job_id).job.status.terminal, timeout
+                lambda: (
+                    job_id in self._storage_errors
+                    or self._repository.get(job_id).job.status.terminal
+                ),
+                timeout,
             ):
                 raise TimeoutError("Задание ещё выполняется.")
+            if job_id in self._storage_errors:
+                raise RuntimeError("Ошибка хранения задания.") from (
+                    self._storage_errors[job_id]
+                )
             return self._repository.get(job_id)
 
     def cancel(self, job_id: str) -> bool:
         """Запросить отмену; слот running не освобождается до выхода адаптера."""
         with self._condition:
             job = self._repository.get(job_id).job
-            if job.status.terminal:
+            if job.status.terminal or job_id not in self._owned:
                 return False
             if job.status == JobStatus.PENDING:
                 self._finish(job, JobStatus.CANCELLED, None)
             else:
+                if job_id not in self._tokens:
+                    return False
                 self._tokens[job_id].cancel()
             return True
 
@@ -161,7 +218,15 @@ class JobExecutor:
             try:
                 if item is None:
                     return
-                self._execute(*item)
+                try:
+                    self._execute(*item)
+                except Exception as exc:
+                    # Сбой БД не должен убить worker и заблокировать queue.join().
+                    with self._condition:
+                        job_id = item[0]
+                        self._tokens.pop(job_id, None)
+                        self._storage_errors[job_id] = exc
+                        self._condition.notify_all()
             finally:
                 self._queue.task_done()
 
@@ -173,14 +238,24 @@ class JobExecutor:
                     return
                 self._closed = True
                 if cancel:
-                    for result in self._repository.all():
-                        self.cancel(result.job.job_id)
+                    for job_id in self._owned:
+                        if job_id not in self._storage_errors:
+                            try:
+                                self.cancel(job_id)
+                            except Exception as exc:
+                                self._storage_errors[job_id] = exc
+                                if job_id in self._tokens:
+                                    self._tokens[job_id].cancel()
             self._queue.join()
             for _ in self._workers:
                 self._queue.put(None)
             self._pool.shutdown(wait=True)
             for worker in self._workers:
                 worker.result()
+            if self._storage_errors:
+                raise RuntimeError("Ошибка хранения задания.") from next(
+                    iter(self._storage_errors.values())
+                )
 
     def __enter__(self) -> Self:
         """Передать исполнитель в контекстный менеджер."""

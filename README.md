@@ -402,3 +402,35 @@ python scripts/verify_lab3.py
 
 Контрольная точка: `lab-3-stage-a` после успешной локальной проверки и CI.
 Этап Б: SQLite, история, транзакции и идемпотентность.
+
+<!-- lab3-stage-b -->
+# ЛР-3, часть Б — постоянное хранение и история
+
+**Важно для всех этапов:** повторные проверки и benchmarks теперь сохраняют
+Markdown в `.artifacts/reports/`, а не изменяют исторические файлы `docs/`.
+Для итогового этапа используется `python scripts/verify_lab3_b.py --publish`:
+только при полном PASS публикуются три отчёта ЛР-3Б.
+
+SQLite, стандартная библиотека Python, основной уровень Core. История
+попыток неизменна; успешный статус и отчёт фиксируются одной транзакцией.
+Повтор idempotency_key возвращает тот же job; другая нагрузка — conflict.
+Прерванные попытки помечаются failed/interrupted без автоматического запуска.
+
+```powershell
+python -m lab3 submit examples/lab3-submission.json
+python -m lab3 analyze demo-001 --analyzer length --idempotency-key demo-length-1
+python -m lab3 history
+python -m lab3 status JOB_ID
+python -m lab3 report JOB_ID
+python -m lab3 recover
+python scripts/verify_lab3_b.py
+python scripts/verify_lab3_b.py --publish
+```
+
+Подставьте полный JOB_ID из вывода analyze. Опционально `--format json`,
+`--db .artifacts/my-demo.sqlite3`. БД, файлы lock и артефакты не коммитятся.
+Команда batch этапа А продолжает работать в памяти.
+
+- [Отчёт ЛР-3Б](docs/lab3/stage-b-report.md)
+- [Предварительные результаты](docs/lab3/stage-b-preliminary-verification.md)
+

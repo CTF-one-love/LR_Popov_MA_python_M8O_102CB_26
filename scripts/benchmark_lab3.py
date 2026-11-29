@@ -176,7 +176,9 @@ def main() -> int:
         ]
     )
     report = "\n".join(lines)
-    (ROOT / "docs/lab3/performance-results.md").write_text(report, encoding="utf-8")
+    report_path = artifacts / "reports/lab3/performance-results.md"
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(report, encoding="utf-8")
     print(report)
     return 0 if all_ok else 1
 

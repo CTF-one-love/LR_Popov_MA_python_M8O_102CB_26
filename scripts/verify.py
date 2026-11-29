@@ -10,7 +10,7 @@ from xml.etree import ElementTree
 
 _ROOT = Path(__file__).resolve().parents[1]
 _ARTIFACTS = _ROOT / ".artifacts"
-_REPORT = _ROOT / "docs/lab1/stage-b-test-results.md"
+_REPORT = _ROOT / ".artifacts/reports/lab1/stage-b-test-results.md"
 
 
 def _run(module: str, *args: str) -> int:
@@ -127,10 +127,8 @@ def main() -> int:
                 f"- Новые сдачи: {measurements['accepted_median_ms']} мс (медиана).",
                 f"- Дубликаты: {measurements['duplicate_median_ms']} мс (медиана).",
                 f"- LengthAnalyzer: {measurements['length_median_ms']} мс (медиана).",
-                (
-                    f"- TemplateAnalyzer: "
-                    f"{measurements['template_median_ms']} мс (медиана)."
-                ),
+                f"- TemplateAnalyzer: {measurements['template_median_ms']} "
+                "мс (медиана).",
             ]
         )
         print(result.stdout)
@@ -140,7 +138,7 @@ def main() -> int:
     passed_all = all(code == 0 for _, code in outcomes) and result.returncode == 0
     report.extend(["", f"**Итог: {'PASS' if passed_all else 'FAIL'}**", ""])
     _REPORT.write_text("\n".join(report), encoding="utf-8")
-    print("Отчёт: docs/lab1/stage-b-test-results.md")
+    print("Отчёт: .artifacts/reports/lab1/stage-b-test-results.md")
     return 0 if passed_all else 1
 
 

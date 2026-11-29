@@ -109,7 +109,9 @@ def main() -> int:
         json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     report = "\n".join(lines) + "\n"
-    (ROOT / "docs/lab2/experiment-results.md").write_text(report, encoding="utf-8")
+    report_path = artifacts / "reports/lab2/experiment-results.md"
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(report, encoding="utf-8")
     print(report)
     return 0
 

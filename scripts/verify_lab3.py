@@ -9,7 +9,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
-REPORT = ROOT / "docs/lab3/stage-a-test-results.md"
+REPORT = ROOT / ".artifacts/reports/lab3/stage-a-test-results.md"
 ARTIFACTS = ROOT / ".artifacts"
 
 
@@ -130,7 +130,7 @@ def main() -> int:
         ]
     )
     REPORT.write_text("\n".join(lines), encoding="utf-8")
-    print("Отчёт: docs/lab3/stage-a-test-results.md")
+    print("Отчёт: .artifacts/reports/lab3/stage-a-test-results.md")
     return 0 if ok else 1
 
 
