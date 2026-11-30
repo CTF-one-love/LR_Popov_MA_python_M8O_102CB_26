@@ -691,3 +691,23 @@ lock-файл. Поэтому окружение не гарантированн
   с доступными заданиями, точное соответствие памятке не подтверждено.
 
 Использование ИИ в подготовке решения описано в [AI_USAGE.md](AI_USAGE.md).
+
+## ЛР-4А — отказы и восстановление
+
+Python Core: ограниченные повторы, SQLite-журнал, диагностика и восстановление.
+
+```powershell
+python -m lab4 run --config examples/lab4-plan.json --source data/submissions.jsonl --assignments data/assignments.json
+python -m lab4 resume lab4-demo
+python -m lab4 diagnostics lab4-demo
+python -m lab4 logs lab4-demo
+python scripts/verify_lab4.py
+```
+
+В демонстрации ожидаются 2 succeeded, 1 failed и 1 повтор (exit 1).
+Обычная проверка сохраняет результаты в `.artifacts/`. Флаг `--publish`
+после PASS публикует только отчёты ЛР-4А.
+
+- [Архитектура и сценарии отказа](docs/lab4/stage-a-report.md)
+- [Предварительная проверка](docs/lab4/stage-a-preliminary-verification.md)
+- [Предварительные измерения](docs/lab4/stage-a-preliminary-performance.md)

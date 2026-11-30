@@ -1,0 +1,15 @@
+{
+  "run_id": "lab4-demo",
+  "policy": {
+    "max_attempts": 3,
+    "initial_delay": 0.05,
+    "multiplier": 2.0,
+    "max_delay": 0.2,
+    "jitter_ratio": 0.2
+  },
+  "jobs": [
+    {"submission_id": "demo-001", "analyzer": "fault", "mode": "transient", "fail_attempts": 1},
+    {"submission_id": "demo-001", "analyzer": "fault", "mode": "permanent"},
+    {"submission_id": "demo-002", "analyzer": "length"}
+  ]
+}
