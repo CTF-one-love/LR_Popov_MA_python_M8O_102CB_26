@@ -22,4 +22,4 @@ jobs:
       - name: Install package and development tools
         run: python -m pip install '.[dev]'
       - name: Verify all labs without publishing reports
-        run: python scripts/verify_lab4.py
+        run: python scripts/verify_lab4_b.py

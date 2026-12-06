@@ -2,7 +2,12 @@
 
 from typing import Literal, Protocol
 
-from lab1.analysis_models import AnalysisReport, Context, SubmissionLookup
+from lab1.analysis_models import (
+    AnalysisReport,
+    Context,
+    RubricFeedback,
+    SubmissionLookup,
+)
 from lab1.models import StoredSubmission
 from lab2.comparison import ANALYZER_VERSION
 from lab3.adapters import prepare_lab1, prepare_similarity
@@ -91,6 +96,28 @@ class ExistingPlugin:
         return report
 
 
+class WordCountPlugin:
+    """Пример нового доверенного plugin: число слов без оценки нарушения."""
+
+    def run(
+        self,
+        task: PlannedTask,
+        record: StoredSubmission,
+        lookup: SubmissionLookup,
+        attempt_no: int,
+        token: CancellationToken,
+    ) -> AnalysisReport:
+        """Вернуть наблюдаемый показатель без исполнения кода сдачи."""
+        token.checkpoint()
+        count = len(record.submission.text.split())
+        return AnalysisReport(
+            record.submission.submission_id,
+            "word-count",
+            "1.0.0",
+            (RubricFeedback("word_count", f"Слов в тексте: {count}."),),
+        )
+
+
 def build_plugins() -> dict[str, Plugin]:
     """Подключить доверенные реализации без импорта из студенческого текста."""
     existing = ExistingPlugin()
@@ -101,4 +128,5 @@ def build_plugins() -> dict[str, Plugin]:
         "token": existing,
         "ast": existing,
         "fault": FaultPlugin(),
+        "word-count": WordCountPlugin(),
     }

@@ -19,11 +19,11 @@
 | ЛР-3А | Ограниченная очередь, конкурентность, отмена и тайм-аут | `lab-3-stage-a` |
 | ЛР-3Б | SQLite, транзакции, идемпотентность и история попыток | `lab-3` |
 | ЛР-4А | Отказы, повторы, SQLite-журнал, восстановление и диагностика | `lab-4-stage-a` |
-| ЛР-4Б (план) | Ручной разбор и воспроизводимый релиз | `lab-4`, `release-1.0` |
+| ЛР-4Б | Ручной разбор и воспроизводимый релиз | `lab-4`, `release-1.0` |
 
 Теги обозначают контрольные точки этапов; наличие опубликованных тегов и
-результаты CI проверяются в GitHub. Текущее состояние документации — ЛР-4А;
-реализованы семь из восьми этапов. ЛР-4Б и итоговый релиз ещё впереди.
+результаты CI проверяются в GitHub. Текущее состояние документации — ЛР-4Б, кандидат на релиз 1.0.
+Публикация зависит от целевых проверок и независимого запуска.
 
 ## Структура репозитория
 
@@ -41,7 +41,7 @@ scripts/          # Проверки, эксперименты и измерен
 docs/lab1/        # Отчёты ЛР-1
 docs/lab2/        # Отчёты ЛР-2
 docs/lab3/        # Отчёты ЛР-3
-docs/lab4/        # Отчёты ЛР-4А
+docs/lab4/        # Отчёты ЛР-4А и ЛР-4Б
 .artifacts/       # Локальные результаты и БД (не в Git)
 .github/workflows/ # Автоматические проверки
 ```
@@ -842,7 +842,7 @@ python -m ruff check .
 python -m ruff format --check .
 python -m mypy src
 python -m pytest --cov=lab1 --cov=lab2 --cov=lab3 --cov=lab4 --cov-branch --cov-report=term-missing
-python scripts/verify_lab4.py
+python scripts/verify_lab4_b.py
 ```
 
 Последний скрипт запускает общий набор тестов, измерения всех четырёх ЛР,
@@ -853,6 +853,9 @@ python scripts/verify_lab4.py
 проекта 96.13%, lab1 — 99.09%, lab2 — 93.41%, lab3 — 95.86%, lab4 — 97.17%.
 Это не заменяет целевую проверку Python 3.14+; локальные результаты см. в
 `docs/lab4/stage-a-test-results.md`.
+Предварительный результат ЛР-4Б на Python 3.13.5: 264 теста, покрытие
+96.18% по проекту и 97.16% по lab4. Wheel проверен вне исходников с явным
+обходом требования Python 3.14 при предварительной установке.
 Фактические результаты сдачи хранятся в итоговых отчётах.
 
 ### Повторные проверки отдельных этапов
@@ -864,7 +867,8 @@ python scripts/verify_lab4.py
 | `python scripts/verify_lab2_b.py` | Quality Gate ЛР-2Б |
 | `python scripts/verify_lab3.py` | Quality Gate ЛР-3А |
 | `python scripts/verify_lab3_b.py` | Quality Gate ЛР-3Б |
-| `python scripts/verify_lab4.py` | Общий Quality Gate ЛР-4А |
+| `python scripts/verify_lab4.py` | Quality Gate ЛР-4А |
+| `python scripts/verify_lab4_b.py` | Итоговый Quality Gate и wheel |
 
 В текущей версии репозитория прежние скрипты также запускают общий набор
 pytest; для исторической проверки отдельно использую соответствующий Git-тег.
@@ -878,11 +882,11 @@ pytest; для исторической проверки отдельно исп
 - `.artifacts/` — также SQLite, XML, JSON coverage и другие локальные файлы.
 
 Начиная с ЛР-3Б обычные проверки не перезаписывают `docs/`. Для публикации
-только двух итоговых отчётов текущего этапа ЛР-4А выполняю:
+только итоговых отчётов текущего этапа ЛР-4Б выполняю:
 
 ```powershell
-python scripts/verify_lab4.py --publish
-Get-Content docs/lab4/stage-a-test-results.md -Encoding UTF8
+python scripts/verify_lab4_b.py --publish
+Get-Content docs/lab4/stage-b-test-results.md -Encoding UTF8
 ```
 
 При FAIL новые итоговые отчёты не публикуются. Для уже сданных этапов
@@ -918,8 +922,9 @@ python --version
 python -m pip freeze
 ```
 
-В `pyproject.toml` заданы диапазоны версий dev-инструментов, а не строгий
-lock-файл. Поэтому окружение не гарантированно идентично историческому.
+В `pyproject.toml` заданы диапазоны dev-инструментов. Платформенный lock
+формирую после PASS командой `python scripts/lock_environment.py --publish`.
+До этого точные версии dev-среды не закреплены.
 Функциональные результаты и метрики качества на неизменном корпусе должны
 совпадать, но время, память, UUID, timestamps и порядок завершения jobs
 могут различаться. Необходимость проверки конкретных тегов в чистом
@@ -941,9 +946,74 @@ lock-файл. Поэтому окружение не гарантированн
 - ЛР-4А выполняет задания последовательно, загружает план в память и работает
   с доверенными локальными plugin. Нет авторизации или внешних эффектов
   анализа; при недоступности SQLite проход останавливается.
-- Модель доступа, ручные решения и резервное копирование для итогового
-  релиза будут описаны в ЛР-4Б. Учебный прототип не является production-системой.
+- ЛР-4Б использует доверенный локальный CLI; student_id и teacher_id не являются
+  аутентификацией. Учебный прототип не является production-системой.
 - Общая памятка курса со схемой и статусами недоступна; контракт согласован
   с доступными заданиями, точное соответствие памятке не подтверждено.
 
 Использование ИИ в подготовке решения описано в [AI_USAGE.md](AI_USAGE.md).
+
+## ЛР-4Б. Ручной разбор и релиз 1.0
+
+Для проверки используем синтетический сценарий с AI-декларацией, новым plugin
+`word-count` и сравнением AST. Каждый запуск получает новую локальную БД.
+
+```powershell
+$db = ".artifacts/release-$([guid]::NewGuid().ToString('N')).sqlite3"
+$summary = python -m lab4 run `
+    --config examples/lab4-release-plan.json `
+    --source examples/lab4-release-submissions.jsonl `
+    --assignments data/assignments.json --db $db --format json |
+    ConvertFrom-Json
+$id = $summary.details[0].job_id
+python -m lab4 report $id --db $db
+python -m lab4 decisions $id --db $db
+python -m lab4 decide $id --teacher-id teacher-demo `
+    --outcome needs_clarification --rationale "Уточнить декларацию" --db $db
+python -m lab4 decide $id --teacher-id teacher-demo `
+    --outcome no_issue --rationale "Пояснения получены" --db $db
+python -m lab4 decisions $id --db $db
+python -m lab4 student-report $id --student-id student-release --db $db
+```
+
+Ожидается три успешных задания, изначально пустая история решений, затем два
+сохранённых решения. Студент видит свой отчёт и outcomes, без teacher_id и
+внутреннего rationale. `policy_violation` требует непустого обоснования.
+`report_id` совпадает с `job_id`. Анализаторы не создают TeacherDecision.
+
+### Резервное копирование и восстановление
+
+Остановите выполнение CLI. Не копируйте активную БД обычным файловым копированием.
+Назначение должно быть новым файлом; повторная команда не затирает старую копию.
+
+```powershell
+$backup = "$db.backup"
+$restored = "$db.restored"
+python -m lab4 backup $backup --db $db
+python -m lab4 restore $backup --db $restored
+python -m lab4 decisions $id --db $restored
+```
+
+### Сборка и независимая проверка
+
+```powershell
+python -m pip install -e ".[dev]"
+python scripts/verify_lab4_b.py
+python scripts/verify_release.py
+```
+
+Wheel `dist/python_school-1.0.0-py3-none-any.whl` проверяется вне исходников
+в отдельном venv. Для отдельной проверки готового wheel используйте
+`python scripts/verify_release.py --wheel dist/python_school-1.0.0-py3-none-any.whl`.
+Обычная проверка не меняет исторические отчёты. После PASS и до коммита:
+
+```powershell
+python scripts/lock_environment.py --publish
+python scripts/verify_lab4_b.py --publish
+```
+
+Документы: [отчёт ЛР-4Б](docs/lab4/stage-b-report.md),
+[Plugin API](docs/lab4/plugin-api.md), [воспроизводимость](REPRODUCIBILITY.md),
+[протокол независимой проверки](docs/lab4/independent-verification.md),
+[история изменений](CHANGELOG.md). Итоговые отчёты появляются после `--publish`.
+Теги `lab-4` и `release-1.0` создаются после подтверждения всех проверок.

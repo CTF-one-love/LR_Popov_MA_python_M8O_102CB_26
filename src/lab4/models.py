@@ -48,6 +48,7 @@ class JobSpec:
             "token",
             "ast",
             "fault",
+            "word-count",
         ):
             raise ValueError("Неизвестный анализатор.")
         if self.mode not in ("transient", "permanent", "unavailable", "timeout", "ok"):

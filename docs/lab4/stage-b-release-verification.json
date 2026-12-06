@@ -1,0 +1,9 @@
+{
+  "python": "Python 3.14.3",
+  "wheel": "python_school-1.0.0-py3-none-any.whl",
+  "sha256": "06ff1a6d363e92a29361345b5f6541a1d6643e436b3a81b13cc1addd4d91b99d",
+  "jobs_succeeded": 3,
+  "decisions_restored": 2,
+  "installed_outside_source": true,
+  "preliminary": false
+}

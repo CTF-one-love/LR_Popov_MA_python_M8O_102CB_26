@@ -1,0 +1,9 @@
+{
+  "run_id": "release-demo",
+  "policy": {"max_attempts": 3},
+  "jobs": [
+    {"submission_id": "release-001", "analyzer": "ai-declaration"},
+    {"submission_id": "release-001", "analyzer": "word-count"},
+    {"submission_id": "release-001", "analyzer": "ast", "against": "release-002"}
+  ]
+}

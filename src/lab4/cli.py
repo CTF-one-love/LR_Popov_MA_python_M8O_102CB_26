@@ -1,4 +1,4 @@
-"""Команды запуска, восстановления и диагностики ЛР-4А."""
+"""Команды запуска, восстановления и диагностики и ручного разбора ЛР-4."""
 
 import argparse
 import json
@@ -6,10 +6,13 @@ import os
 import sqlite3
 import sys
 from collections.abc import Sequence
+from dataclasses import asdict
 from pathlib import Path
 
 from lab1.errors import IntakeError
 from lab3.serialization import dump_report
+from lab4.backup import copy_database
+from lab4.decisions import DecisionRepository, Outcome
 from lab4.diagnostics import render_summary, summarize
 from lab4.journal import Journal
 from lab4.pipeline import Pipeline
@@ -35,9 +38,49 @@ def main(argv: Sequence[str] | None = None) -> int:
             sub.add_argument("--crash", choices=("before-save", "after-save"))
         if name in ("run", "resume", "diagnostics"):
             sub.add_argument("--format", choices=("text", "json"), default="text")
+    for name in ("decide", "decisions", "student-report", "backup", "restore"):
+        sub = commands.add_parser(name)
+        sub.add_argument("--db", type=Path, default=Path(".artifacts/lab4.sqlite3"))
+        if name in ("backup", "restore"):
+            sub.add_argument("file", type=Path)
+        else:
+            sub.add_argument("report_id")
+        if name == "decide":
+            sub.add_argument("--teacher-id", required=True)
+            sub.add_argument("--outcome", choices=list(Outcome), required=True)
+            sub.add_argument("--rationale", default="")
+        if name == "student-report":
+            sub.add_argument("--student-id", required=True)
     args = parser.parse_args(argv)
     try:
+        if args.command in ("backup", "restore"):
+            source, target = (
+                (args.db, args.file)
+                if args.command == "backup"
+                else (args.file, args.db)
+            )
+            copy_database(source, target)
+            print("SQLite: копия сохранена.")
+            return 0
         journal = Journal(args.db)
+        if args.command in ("decide", "decisions", "student-report"):
+            repo = DecisionRepository(journal)
+            result: object
+            if args.command == "decide":
+                result = asdict(
+                    repo.add(
+                        args.report_id,
+                        args.teacher_id,
+                        Outcome(args.outcome),
+                        args.rationale,
+                    )
+                )
+            elif args.command == "decisions":
+                result = [asdict(d) for d in repo.history(args.report_id)]
+            else:
+                result = repo.student_view(args.report_id, args.student_id)
+            print(json.dumps(result, ensure_ascii=False, default=str, indent=2))
+            return 0
         if args.command == "report":
             print(dump_report(journal.report(args.job_id)))
             return 0

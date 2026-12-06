@@ -1,0 +1,2 @@
+{"submission_id":"release-001","student_id":"student-release","assignment_id":"lab-1","timestamp":"2026-01-01T09:00:00Z","text":"Пример решения учебной задачи.","code":"print(1)\n","ai_declaration":{"used":true,"details":"ИИ помог проверить оформление текста."}}
+{"submission_id":"release-002","student_id":"student-other","assignment_id":"lab-1","timestamp":"2026-01-01T09:00:00Z","text":"Другой искусственный пример.","code":"print(2)\n","ai_declaration":{"used":false,"details":""}}

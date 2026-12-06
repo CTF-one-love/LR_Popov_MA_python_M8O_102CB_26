@@ -112,9 +112,9 @@ class Pipeline:
     def _attempt(self, job: Job, policy: RetryPolicy) -> None:
         attempt = self.journal.start(job.job_id, self.clock())
         started = monotonic()
+        code: ErrorCode
         retry = False
         status = Status.FAILED
-        code: ErrorCode
         try:
             report = self._compute(job, attempt)
         except sqlite3.Error:

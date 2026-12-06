@@ -122,11 +122,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--jobs", type=int, default=20)
+    parser.add_argument("--stage-b", action="store_true")
     args = parser.parse_args()
+    report = (
+        REPORT.with_name("stage-b-performance-results.md") if args.stage_b else REPORT
+    )
     if not 1 <= args.runs <= 20 or not 1 <= args.jobs <= 100:
         parser.error("runs: 1–20; jobs: 1–100")
-    REPORT.parent.mkdir(parents=True, exist_ok=True)
-    REPORT.unlink(missing_ok=True)
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.unlink(missing_ok=True)
     results = {}
     for mode in ("normal", "retry", "before-save", "after-save"):
         values = []
@@ -135,7 +139,7 @@ def main() -> int:
                 values.append(_case(Path(directory), mode, args.jobs))
         results[mode] = values
     lines = [
-        "# ЛР-4А — измерения надёжного конвейера",
+        "# ЛР-4 — измерения надёжного конвейера",
         "",
         f"- Python: {platform.python_version()}",
         f"- ОС: {platform.platform()}",
@@ -176,8 +180,8 @@ def main() -> int:
             "",
         ]
     )
-    REPORT.write_text("\n".join(lines), encoding="utf-8")
-    print(REPORT.relative_to(ROOT))
+    report.write_text("\n".join(lines), encoding="utf-8")
+    print(report.relative_to(ROOT))
     return 0
 
 
